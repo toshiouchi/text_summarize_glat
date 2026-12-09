@@ -108,8 +108,7 @@ As a result, the transition matrix—now a `beam_transition_matrix`—takes the 
 
 #### Low-rank approximation
 
-While the top-k approximation allowed us to represent the transition matrix with a shape of (beam, beam), its 256 × 256 dimensions still demand significant computational resources. To address this, we introduce a low-rank approximation. We decompose and approximate the `beam_transition_matrix` as the product of two matrices: (beam = 256, low-rank = 32) and (low-rank = 32, beam = 256). This reduces the memory requirement from (beam, beam) to 2 × (beam = 256, low-rank = 32).
-
+The transition matrix is ​​originally of size (vocab_size, vocab_size). Since a matrix of this size is too large (with a typical `vocab_size` of 32k), we employ a low-rank approximation, decomposing the transition matrix as `transition_matrix = E1 * E2.transpose`. Here, `E1 = nn.Embedding(vocab_size, low_rank=32)` and `E2 = nn.Embedding(vocab_size, low_rank=32)`, which reduces the size from `vocab_size * vocab_size` to `2 * vocab_size * low_rank` (where `low_rank=32`).
 ## Regarding the calculations
 
 These are the programs `bert_large_18_5trial_glat.ipynb` and `graph_bert_large_18_5trial_glat.ipynb`.
