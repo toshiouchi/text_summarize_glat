@@ -99,7 +99,7 @@ In this calculation, we employ both top-k and low-rank approximations within the
 
 #### Low-rank approximation
 
-The transition matrix is ​​originally of size (vocab_size, vocab_size). Since a matrix of this size is too large (with a typical `vocab_size` of 32k), we employ a low-rank approximation, decomposing the transition matrix as `transition_matrix = matmul( E1, E2 ).transpose`. Here, `E1 = nn.Embedding(vocab_size, low_rank=32)` and `E2 = nn.Embedding(vocab_size, low_rank=32)`, which reduces the size from `vocab_size * vocab_size` to `2 * vocab_size * low_rank` (where `low_rank=32`).
+The transition matrix is ​​originally of size (vocab_size, vocab_size). Since a matrix of this size is too large (with a typical `vocab_size` of 32k), we employ a low-rank approximation, decomposing the transition matrix as `transition_matrix = matmul( E1, E2.transpose ).transpose`. Here, `E1 = nn.Embedding(vocab_size, low_rank=32)` and `E2 = nn.Embedding(vocab_size, low_rank=32)`, which reduces the size from `vocab_size * vocab_size` to `2 * vocab_size * low_rank` (where `low_rank=32`).
 
 #### Regarding Top-k Approximation
 
