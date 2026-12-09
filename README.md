@@ -97,18 +97,30 @@ However, in the initial stages of training, this `tgt` input makes the learning 
 
 In this calculation, we employ both top-k and low-rank approximations within the CRF layer. I will provide a brief explanation of each.
 
-#### Regarding Top-k Approximation
-
-The output from BERT is passed through a layer normalization (layer_norm) layer and a linear layer to obtain emission probabilities. These emission probabilities have a shape of `(batch_size, seq_len, vocab_size)`. When the CRF transition matrix—which represents transitions from sequence position $i-1$ to $i$—is incorporated, it takes the form of a `(vocab_size, vocab_size)` matrix. Since the vocabulary size of the BERT tokenizer exceeds 30,000, this transition matrix consumes excessive computational resources and requires significant processing time; therefore, we seek to reduce its dimensionality. To achieve this, we employ a top-k approximation: for each sequence, we focus exclusively on the top $k$ (where $k = \text{beam} = 256$) emission scores.
-
-This is implemented as follows:
-`beam_emission_scores, beam_targets = torch.topk(emissions, beam, 2)`
-
-As a result, the transition matrix—now a `beam_transition_matrix`—takes the shape of `(beam=256, beam=256)`, which helps conserve both computational resources and processing time.
-
 #### Low-rank approximation
 
 The transition matrix is ​​originally of size (vocab_size, vocab_size). Since a matrix of this size is too large (with a typical `vocab_size` of 32k), we employ a low-rank approximation, decomposing the transition matrix as `transition_matrix = E1 * E2.transpose`. Here, `E1 = nn.Embedding(vocab_size, low_rank=32)` and `E2 = nn.Embedding(vocab_size, low_rank=32)`, which reduces the size from `vocab_size * vocab_size` to `2 * vocab_size * low_rank` (where `low_rank=32`).
+
+#### Regarding Top-k Approximation
+
+The output from BERT is passed through `layer_norm` and a linear layer to obtain emission probabilities, which have the shape `(batch_size, seq_len, vocab_size)`. Incorporating a CRF transition matrix—representing transitions from sequence position $i-1$ to $i$—would result in a matrix of shape `(vocab_size, vocab_size)`. Since the BERT tokenizer’s vocabulary size exceeds 32,000, such a transition matrix would be computationally expensive and time-consuming; therefore, we seek to reduce its dimensionality. To achieve this, we employ a top-k approximation, focusing only on the top `beam = 256` emission scores at each sequence position.
+
+This is performed as follows:
+
+`beam_emission_scores, beam_targets = torch.topk(emissions, beam, 2)`
+
+```python
+beam_transition_score1 = E1(beam_targets[:, :-1])  # B x (T-1) x K x D
+beam_transition_score2 = E2(beam_targets[:, 1:])   # B x (T-1) x K x D
+beam_transition_matrix = torch.bmm(
+    beam_transition_score1.view(-1, beam, low-rank),
+    beam_transition_score2.view(-1, beam, low-rank).transpose(1, 2))
+beam_transition_matrix = beam_transition_matrix.view(batch_size, -1, beam, beam) # bsz, seq_len, beam, beam
+```
+As a result, the transition matrix—`beam_transition_matrix`—takes the shape `(batch_size, seq_len - 1, beam=256, beam=256)`, which helps save both computational resources and processing time.
+
+
+
 ## Regarding the calculations
 
 These are the programs `bert_large_18_5trial_glat.ipynb` and `graph_bert_large_18_5trial_glat.ipynb`.
